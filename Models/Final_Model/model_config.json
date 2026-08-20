@@ -1,0 +1,37 @@
+{
+  "model_name": "ResNet-18",
+  "version": "1.0",
+  "num_classes": 4,
+  "class_names": [
+    "Normal",
+    "Ulcerative Colitis",
+    "Polyps",
+    "Esophagitis"
+  ],
+  "checkpoint_class_names": [
+    "0_normal",
+    "1_ulcerative_colitis",
+    "2_polyps",
+    "3_esophagitis"
+  ],
+  "image_size": 224,
+  "normalization": {
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225]
+  },
+  "checkpoint": "resnet18_best.pth",
+  "framework": {
+    "name": "PyTorch",
+    "checkpoint_torch_version": "2.10.0+cu128",
+    "architecture_provider": "torchvision.models.resnet18"
+  },
+  "target_layer": "layer4[-1].conv2",
+  "confidence_type": "raw_softmax",
+  "research_metrics": {
+    "test_accuracy": 0.9706371191135734,
+    "test_macro_f1": 0.9697510053408286,
+    "macro_sensitivity": 0.9697635079506934,
+    "macro_specificity": 0.990257916661025,
+    "macro_ovr_auc": 0.9986591579111407
+  }
+}
