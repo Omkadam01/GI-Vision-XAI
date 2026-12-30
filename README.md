@@ -9,10 +9,17 @@
 </p>
 
 <p align="center">
+  <a href="https://omkadam01.github.io/GI-Vision-XAI/"><img alt="Live Web App" src="https://img.shields.io/badge/Live%20Web%20Studio-GitHub%20Pages-087d78" /></a>
   <a href="#verified-scientific-results"><img alt="Accuracy" src="https://img.shields.io/badge/Accuracy%20(v1.0%20baseline)-97.06%25-087d78" /></a>
   <a href="#verified-scientific-results"><img alt="Macro OVR AUC" src="https://img.shields.io/badge/Macro%20OVR%20AUC-99.87%25-0b3a43" /></a>
-  <a href="#performance-benchmarks"><img alt="ONNX Speedup" src="https://img.shields.io/badge/ONNX%20CPU%20Speedup-2.72x-2faaa2" /></a>
-  <a href=".github/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/badge/pytest-12%20passed-0a6354" /></a>
+  <a href="#performance-benchmarks"><img alt="ONNX Speedup" src="https://img.shields.io/badge/ONNX%20CPU%20Speedup-2.81x-2faaa2" /></a>
+  <a href=".github/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/badge/GitHub%20CI-passing-0a6354" /></a>
+</p>
+
+<p align="center">
+  <strong>🌐 Live Public Web Workstation:</strong> <a href="https://omkadam01.github.io/GI-Vision-XAI/"><strong>https://omkadam01.github.io/GI-Vision-XAI/</strong></a>
+  <br />
+  <em>100% browser-side ONNX Runtime Web (WASM) — uploaded images never leave your device.</em>
 </p>
 
 GI-Vision XAI is a four-class gastrointestinal endoscopy image classification and explainable AI research prototype covering **Normal**, **Ulcerative Colitis**, **Polyps**, and **Esophagitis**. Version 2.0 preserves the original ResNet-18 checkpoint and repository structure while adding independent scientific auditing, SHA-256 checkpoint integrity verification, heuristic image-quality gating, uncertainty and selective-prediction diagnostics, multi-method explainability (Grad-CAM, Grad-CAM++, Occlusion Sensitivity), verified ONNX Runtime acceleration, automated testing, and a reproducible multi-architecture Kaggle GPU benchmark notebook.
@@ -74,6 +81,24 @@ Evaluated on the duplicate-grouped, leakage-aware image-level test split (`n = 1
 
 1. **Checkpoint Epoch vs. Training History:** `Models/Final_Model/resnet18_best.pth` stores **epoch 5** (`val_macro_f1 = 0.968186`), while `Outputs/Test_Results/training_history.csv` shows **epoch 6** reached higher `val_macro_f1 = 0.968982` and lower `val_loss = 0.140853`. The original checkpoint is preserved untouched as the v1.0 baseline.
 2. **Ulcerative Colitis Confusion Count:** The v1.0 PDF narrative stated *"44 Ulcerative Colitis images were predicted as Polyps"*. The verified confusion matrix shows **34 UC→Polyps**, **9 UC→Normal**, and **1 UC→Esophagitis** (`44` **total** UC false negatives).
+
+---
+
+## Live Web Workstation Screenshots
+
+| Overview (Light) | AI Analysis (FP32 ONNX) |
+|---|---|
+| ![Overview Light](Documentation/screenshots/01_overview_light.png) | ![AI Analysis](Documentation/screenshots/03_analysis_fp32.png) |
+
+| Explainability Studio (Real Occlusion) | Model Performance & Audit |
+|---|---|
+| ![Explainability Studio](Documentation/screenshots/04_xai_studio.png) | ![Model Performance](Documentation/screenshots/05_performance.png) |
+
+Verified with **Playwright + Google Chrome 159** (`Outputs/Test_Results/web_e2e_report.json`):
+- Default FP32 ONNX (`42.63 MB`) download `7,266 ms`, WASM init `1,720 ms`, real inference **`527.9–621.7 ms`** (warm wall `1,209.6 ms`).
+- Real 36-pass gradient-free occlusion sensitivity: **`25,972 ms`**.
+- Zero console errors, zero failed requests, zero broken images, zero mobile horizontal overflow (`390×844`), **zero external POST / image uploads**.
+- Experimental INT8 ONNX (`10.71 MB`, 74.9% smaller) also served same-origin on GitHub Pages (`9/10` synthetic probe agreement; clinical accuracy unverified).
 
 ---
 
