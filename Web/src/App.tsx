@@ -36,6 +36,8 @@ import { assessImageQuality, QualityAssessment } from './lib/quality';
 import { buildReportPayload, downloadJson, openPrintablePdfReport } from './lib/reports';
 import { analyzeUncertainty, UncertaintyResult } from './lib/uncertainty';
 
+const BASE = import.meta.env.BASE_URL;
+
 type Tab = 'overview' | 'analysis' | 'xai' | 'performance' | 'research' | 'report';
 
 const NAV_ITEMS: { id: Tab; label: string; icon: React.ReactNode }[] = [
@@ -168,7 +170,7 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand-row">
-          <img src="/logo.png" alt="GI-Vision XAI logo" />
+          <img src={`${BASE}logo.png`} alt="GI-Vision XAI logo" />
           <div>
             <div className="brand-title">GI-Vision XAI</div>
             <div className="brand-sub">Research Workstation v2.0</div>
@@ -264,7 +266,7 @@ export default function App() {
                     </button>
                   </div>
                 </div>
-                <img src="/logo.png" alt="GI-Vision XAI emblem" />
+                <img src={`${BASE}logo.png`} alt="GI-Vision XAI emblem" />
               </div>
 
               <div className="grid-4" style={{ marginBottom: 20 }}>
@@ -638,7 +640,7 @@ export default function App() {
 
                 <div className="card">
                   <h2>Verified ROC &amp; Precision-Recall Curves</h2>
-                  <img src="/charts/roc_pr_curves.png" className="chart-img" alt="Verified ROC and PR curves" />
+                  <img src={`${BASE}charts/roc_pr_curves.png`} className="chart-img" alt="Verified ROC and PR curves" />
                 </div>
               </div>
 
@@ -672,8 +674,8 @@ export default function App() {
                 </p>
                 <h3 style={{ marginTop: 16 }}>Validation Curves</h3>
                 <div className="grid-2" style={{ gap: 10 }}>
-                  <img src="/charts/validation_macro_f1.png" className="chart-img" alt="Validation macro F1 curve" />
-                  <img src="/charts/validation_loss.png" className="chart-img" alt="Validation loss curve" />
+                  <img src={`${BASE}charts/validation_macro_f1.png`} className="chart-img" alt="Validation macro F1 curve" />
+                  <img src={`${BASE}charts/validation_loss.png`} className="chart-img" alt="Validation loss curve" />
                 </div>
               </div>
               <div className="card">

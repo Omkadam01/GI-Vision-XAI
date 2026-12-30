@@ -64,7 +64,7 @@ export async function getSession(
   lastDownloadMs = Math.round(performance.now() - tFetch0);
 
   // Same-origin pure WASM runtime (zero CORS/COEP hang, no external CDN dependency)
-  ort.env.wasm.wasmPaths = '/ort/';
+  ort.env.wasm.wasmPaths = `${import.meta.env.BASE_URL}ort/`;
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
 

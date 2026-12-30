@@ -41,8 +41,8 @@ export const VERIFIED_METRICS = {
   macroSpecificity: 0.990258,
   macroOvrAuc: 0.998659,
   checkpointSha256: 'A2E7F15294537BD5463A7DD457AB297242EAD5BCD1867A6DD8454B9851299733',
-  modelUrl: '/models/resnet18.onnx',
-  modelUrlInt8: '/models/resnet18_int8.onnx',
+  modelUrl: `${import.meta.env.BASE_URL}models/resnet18.onnx`,
+  modelUrlInt8: `${import.meta.env.BASE_URL}models/resnet18_int8.onnx`,
   modelFormat: 'ONNX FP32 (42.63 MB, default exact-parity)',
   modelFormatInt8: 'ONNX Dynamic QUInt8 (10.71 MB, experimental)',
 };
