@@ -1,0 +1,154 @@
+name: Verify Public GitHub Pages E2E
+
+on:
+  push:
+    branches: [v2.0-research-platform]
+    paths:
+      - ".github/workflows/verify-public-e2e.yml"
+      - "Web/**"
+  workflow_dispatch:
+
+jobs:
+  playwright-public-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run full E2E verification against public GitHub Pages URL
+        run: |
+          mkdir -p e2e_artifacts
+          python - <<'EOF'
+          import json, time
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+
+          URL = "https://omkadam01.github.io/GI-Vision-XAI/"
+          OUT = Path("e2e_artifacts")
+          console_errors, page_errors, failed_requests, all_requests = [], [], [], []
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              context = browser.new_context(viewport={"width": 1440, "height": 900})
+              page = context.new_page()
+              page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+              page.on("pageerror", lambda e: page_errors.append(str(e)))
+              page.on("request", lambda r: all_requests.append({"url": r.url, "method": r.method}))
+              page.on("response", lambda r: failed_requests.append({"url": r.url, "status": r.status}) if r.status >= 400 else None)
+
+              # 1. Cold load
+              t0 = time.perf_counter()
+              page.goto(URL, wait_until="networkidle", timeout=60000)
+              cold_page_ms = round((time.perf_counter() - t0) * 1000, 1)
+              page.screenshot(path=str(OUT / "live_01_overview.png"), full_page=True)
+
+              # 2. FP32 default cold inference
+              page.get_by_role("button", name="AI Analysis").first.click()
+              default_precision = page.locator("select[aria-label='Model precision']").input_value()
+              assert default_precision == "fp32", f"Expected fp32 default, got {default_precision}"
+              page.get_by_role("button", name="Mucosal").click()
+              t_fp0 = time.perf_counter()
+              page.get_by_role("button", name="Run Browser Inference").click()
+              page.wait_for_selector("text=Open Explainability Studio", timeout=120000)
+              fp32_cold_wall_ms = round((time.perf_counter() - t_fp0) * 1000, 1)
+              page.screenshot(path=str(OUT / "live_02_fp32_analysis.png"), full_page=True)
+
+              # Read FP32 report JSON
+              page.get_by_role("button", name="Report Export").first.click()
+              fp32_report = json.loads(page.locator("pre").inner_text())
+
+              # 3. Experimental INT8 inference
+              page.get_by_role("button", name="AI Analysis").first.click()
+              page.locator("select[aria-label='Model precision']").select_option("int8")
+              t_i8 = time.perf_counter()
+              page.get_by_role("button", name="Run Browser Inference").click()
+              page.wait_for_selector("text=resnet18_int8.onnx", timeout=90000)
+              int8_cold_wall_ms = round((time.perf_counter() - t_i8) * 1000, 1)
+              page.get_by_role("button", name="Report Export").first.click()
+              int8_report = json.loads(page.locator("pre").inner_text())
+
+              # 4. Occlusion sensitivity (back on FP32)
+              page.get_by_role("button", name="AI Analysis").first.click()
+              page.locator("select[aria-label='Model precision']").select_option("fp32")
+              page.get_by_role("button", name="Run Browser Inference").click()
+              page.wait_for_selector("text=resnet18.onnx", timeout=90000)
+              page.get_by_role("button", name="Open Explainability Studio").click()
+              t_xai = time.perf_counter()
+              page.get_by_role("button", name="Compute Occlusion Map").click()
+              page.wait_for_selector("text=Computed in", timeout=180000)
+              xai_wall_ms = round((time.perf_counter() - t_xai) * 1000, 1)
+              xai_badge = page.locator("text=/Computed in \\d+ ms/").inner_text()
+              page.screenshot(path=str(OUT / "live_03_occlusion.png"), full_page=True)
+
+              # 5. Model performance & cached reload
+              page.get_by_role("button", name="Model Performance").first.click()
+              page.wait_for_timeout(400)
+              broken_imgs = page.evaluate("Array.from(document.querySelectorAll('img')).filter(i => !i.complete || i.naturalWidth === 0).map(i => i.src)")
+              page.screenshot(path=str(OUT / "live_04_performance.png"), full_page=True)
+
+              t_c0 = time.perf_counter()
+              page.reload(wait_until="networkidle", timeout=60000)
+              cached_page_ms = round((time.perf_counter() - t_c0) * 1000, 1)
+
+              # 6. Mobile responsiveness
+              page.set_viewport_size({"width": 390, "height": 844})
+              page.wait_for_timeout(300)
+              mobile_overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+              page.screenshot(path=str(OUT / "live_05_mobile.png"), full_page=True)
+
+              browser.close()
+
+          external_posts = [r for r in all_requests if r["method"] != "GET" and not r["url"].startswith(URL)]
+          origins = sorted(set("/".join(r["url"].split("/")[:3]) for r in all_requests if r["url"].startswith("http")))
+
+          report = {
+              "url": URL,
+              "cold_page_load_ms": cold_page_ms,
+              "cached_page_reload_ms": cached_page_ms,
+              "default_precision": default_precision,
+              "fp32_cold_wall_ms": fp32_cold_wall_ms,
+              "fp32_prediction": fp32_report.get("prediction"),
+              "fp32_confidence": fp32_report.get("model_confidence"),
+              "fp32_telemetry_ms": fp32_report.get("telemetry_ms"),
+              "int8_cold_wall_ms": int8_cold_wall_ms,
+              "int8_prediction": int8_report.get("prediction"),
+              "int8_confidence": int8_report.get("model_confidence"),
+              "int8_telemetry_ms": int8_report.get("telemetry_ms"),
+              "xai_occlusion_wall_ms": xai_wall_ms,
+              "xai_badge": xai_badge,
+              "broken_images": broken_imgs,
+              "mobile_horizontal_overflow": mobile_overflow,
+              "console_errors": console_errors,
+              "page_errors": page_errors,
+              "failed_requests": failed_requests,
+              "external_non_get_requests": external_posts,
+              "unique_origins": origins,
+          }
+          (OUT / "public_e2e_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+          print(json.dumps(report, indent=2))
+          assert len(console_errors) == 0, f"Console errors: {console_errors}"
+          assert len(page_errors) == 0, f"Page errors: {page_errors}"
+          assert len(failed_requests) == 0, f"Failed requests: {failed_requests}"
+          assert len(external_posts) == 0, f"External POST requests: {external_posts}"
+          assert len(broken_imgs) == 0, f"Broken images: {broken_imgs}"
+          assert not mobile_overflow, "Mobile horizontal overflow detected!"
+          EOF
+
+      - name: Upload live E2E report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-pages-e2e-verification
+          path: e2e_artifacts/
+          retention-days: 30

@@ -37,6 +37,74 @@ export interface PredictionOutput {
   precision: ModelPrecision;
 }
 
+async function fetchWithCacheAndProgress(
+  url: string,
+  label: string,
+  onProgress?: (label: string, pct: number) => void
+): Promise<{ buffer: ArrayBuffer; fromCache: boolean }> {
+  const cacheName = 'gi-vision-xai-models-v2';
+  try {
+    if (typeof caches !== 'undefined') {
+      const cache = await caches.open(cacheName);
+      const cached = await cache.match(url);
+      if (cached) {
+        onProgress?.(`Loaded ${label} from browser cache`, 65);
+        return { buffer: await cached.arrayBuffer(), fromCache: true };
+      }
+    }
+  } catch {
+    // Ignore Cache API errors in restricted private browsing modes
+  }
+
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const total = Number(res.headers.get('content-length') || 0);
+      if (res.body && total > 0) {
+        const reader = res.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          const pct = Math.min(68, Math.round((received / total) * 65));
+          const mb = (received / (1024 * 1024)).toFixed(1);
+          const tmb = (total / (1024 * 1024)).toFixed(1);
+          onProgress?.(`Downloading ${label} (${mb}/${tmb} MB)…`, pct);
+        }
+        const merged = new Uint8Array(received);
+        let offset = 0;
+        for (const ch of chunks) {
+          merged.set(ch, offset);
+          offset += ch.length;
+        }
+        try {
+          if (typeof caches !== 'undefined') {
+            const cache = await caches.open(cacheName);
+            await cache.put(url, new Response(merged, { headers: { 'Content-Type': 'application/octet-stream' } }));
+          }
+        } catch {
+          // Non-fatal cache write error
+        }
+        return { buffer: merged.buffer, fromCache: false };
+      }
+      const buf = await res.arrayBuffer();
+      return { buffer: buf, fromCache: false };
+    } catch (e) {
+      lastErr = e;
+      if (attempt < 2) {
+        onProgress?.(`Retrying ${label} download (attempt ${attempt + 1}/2)…`, 10);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(`Failed to fetch model: ${url}`);
+}
+
 export async function getSession(
   precision: ModelPrecision = 'fp32',
   onProgress?: (label: string, pct: number) => void
@@ -55,12 +123,9 @@ export async function getSession(
   }
 
   const url = precision === 'int8' ? VERIFIED_METRICS.modelUrlInt8 : VERIFIED_METRICS.modelUrl;
-  const labelSize = precision === 'int8' ? '10.71 MB experimental INT8' : '42.63 MB FP32 default';
-  onProgress?.(`Downloading ${labelSize} ONNX model…`, 20);
+  const labelSize = precision === 'int8' ? 'INT8 (10.71 MB)' : 'FP32 (42.63 MB)';
   const tFetch0 = performance.now();
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch model: HTTP ${res.status}`);
-  const buffer = await res.arrayBuffer();
+  const { buffer } = await fetchWithCacheAndProgress(url, labelSize, onProgress);
   lastDownloadMs = Math.round(performance.now() - tFetch0);
 
   // Same-origin pure WASM runtime (zero CORS/COEP hang, no external CDN dependency)
