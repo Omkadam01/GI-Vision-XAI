@@ -20,4 +20,4 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install Pillow numpy scipy matplotlib onnxruntime pytest
       - name: Verify model checkpoint integrity & run test suite
-        run: pytest -v tests/test_gi_vision_xai.py
+        run: python -m pytest -v tests/test_gi_vision_xai.py
