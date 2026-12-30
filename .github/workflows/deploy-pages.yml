@@ -2,7 +2,7 @@ name: Deploy GI-Vision XAI v2.0 to GitHub Pages
 
 on:
   push:
-    branches: [v2.0-research-platform]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

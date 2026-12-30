@@ -3,7 +3,7 @@ name: Build Windows Desktop Executable (v2.0)
 on:
   workflow_dispatch:
   push:
-    branches: [v2.0-research-platform]
+    branches: [main, v2.0-research-platform]
     paths:
       - ".github/workflows/build-windows-exe.yml"
       - "App/**"
@@ -12,7 +12,7 @@ on:
 jobs:
   build-exe:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -26,7 +26,7 @@ jobs:
           pip install "torch==2.5.1+cpu" --index-url https://download.pytorch.org/whl/cpu
           pip install "PySide6==6.7.3" "pyinstaller==6.11.1" "Pillow==11.0.0" "numpy==1.26.4" "scipy==1.14.1" "matplotlib==3.9.2" "safetensors==0.4.5"
 
-      - name: Verify baseline checkpoint integrity & build safe safetensors copy
+      - name: Verify baseline checkpoint integrity
         run: |
           python -c "
           from Evaluation.model_loader import load_model, VERIFIED_BASELINE_SHA256
@@ -47,13 +47,19 @@ jobs:
             App/app.py
           Get-Item dist\GI-Vision-XAI-v2.exe | Select-Object Name, Length
 
-      - name: Smoke test compiled executable (--self-test)
+      - name: Smoke test compiled executable (--self-test, 120s timeout)
         run: |
-          $p = Start-Process -FilePath "dist\GI-Vision-XAI-v2.exe" -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
-          Write-Host "SELF_TEST_EXIT_CODE=$($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          python -c "
+          import subprocess, sys
+          res = subprocess.run([r'dist\GI-Vision-XAI-v2.exe', '--self-test'], capture_output=True, text=True, timeout=120)
+          print('EXIT:', res.returncode)
+          print('STDOUT:', res.stdout)
+          print('STDERR:', res.stderr)
+          sys.exit(res.returncode)
+          "
 
       - name: Upload GI-Vision-XAI-v2.exe artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: GI-Vision-XAI-v2-Windows-EXE

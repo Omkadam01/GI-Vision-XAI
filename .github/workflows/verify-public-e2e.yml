@@ -2,7 +2,7 @@ name: Verify Public GitHub Pages E2E
 
 on:
   push:
-    branches: [v2.0-research-platform]
+    branches: [main, v2.0-research-platform]
     paths:
       - ".github/workflows/verify-public-e2e.yml"
       - "Web/**"
