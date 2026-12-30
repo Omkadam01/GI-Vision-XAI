@@ -1,0 +1,67 @@
+name: Build Windows Desktop Executable (v2.0)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, v2.0-research-platform]
+    paths:
+      - ".github/workflows/build-windows-exe.yml"
+      - "App/**"
+      - "Evaluation/**"
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install pinned compatible desktop & ML dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "torch==2.5.1+cpu" --index-url https://download.pytorch.org/whl/cpu
+          pip install "PySide6==6.7.3" "pyinstaller==6.11.1" "Pillow==11.0.0" "numpy==1.26.4" "scipy==1.14.1" "matplotlib==3.9.2" "safetensors==0.4.5"
+
+      - name: Verify baseline checkpoint integrity
+        run: |
+          python -c "
+          from Evaluation.model_loader import load_model, VERIFIED_BASELINE_SHA256
+          b = load_model(device='cpu', verify_checksum=True)
+          assert b.checkpoint_sha256 == VERIFIED_BASELINE_SHA256
+          print('Verified SHA-256:', b.checkpoint_sha256)
+          "
+
+      - name: Build GI-Vision-XAI-v2.exe with PyInstaller
+        run: |
+          pyinstaller --noconfirm --onefile --windowed `
+            --name GI-Vision-XAI-v2 `
+            --icon App/assets/logo.ico `
+            --add-data "App/assets;App/assets" `
+            --add-data "Models/Final_Model;Models/Final_Model" `
+            --hidden-import scipy.special._ufuncs_cxx `
+            --hidden-import matplotlib.backends.backend_agg `
+            App/app.py
+          Get-Item dist\GI-Vision-XAI-v2.exe | Select-Object Name, Length
+
+      - name: Smoke test compiled executable (--self-test, 120s timeout)
+        run: |
+          python -c "
+          import subprocess, sys
+          res = subprocess.run([r'dist\GI-Vision-XAI-v2.exe', '--self-test'], capture_output=True, text=True, timeout=120)
+          print('EXIT:', res.returncode)
+          print('STDOUT:', res.stdout)
+          print('STDERR:', res.stderr)
+          sys.exit(res.returncode)
+          "
+
+      - name: Upload GI-Vision-XAI-v2.exe artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GI-Vision-XAI-v2-Windows-EXE
+          path: dist/GI-Vision-XAI-v2.exe
+          retention-days: 30

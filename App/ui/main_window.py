@@ -31,7 +31,7 @@ class AnalysisWorker(QObject):
     @Slot()
     def run(self):
         try:
-            result = predict_image(self.path, self.bundle)
+            result = predict_image(self.path, self.bundle, include_diagnostics=True)
             try:
                 xai = generate_gradcam(self.path, self.bundle, result["predicted_index"])
             except Exception:
@@ -44,8 +44,9 @@ class AnalysisWorker(QObject):
 class MainWindow(QMainWindow):
     def __init__(self, model_dir: Path | None = None):
         super().__init__()
-        self.setWindowTitle("GI-Vision XAI")
-        self.setFixedSize(1360, 880)
+        self.setWindowTitle("GI-Vision XAI v2.0")
+        self.setMinimumSize(1120, 740)
+        self.resize(1360, 880)
         self.image_path: str | None = None
         self.result: dict | None = None
         self.xai: dict | None = None
@@ -63,20 +64,24 @@ class MainWindow(QMainWindow):
         outer = QVBoxLayout(shell)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
+
         header = QFrame()
         header.setObjectName("header")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(38, 22, 38, 22)
+        header_layout.setContentsMargins(32, 18, 32, 18)
         logo = QLabel()
         logo_path = Path(__file__).resolve().parents[1] / "assets" / "logo.png"
-        logo.setPixmap(QPixmap(str(logo_path)).scaled(70, 70, Qt.AspectRatioMode.KeepAspectRatio,
-                                                     Qt.TransformationMode.SmoothTransformation))
-        logo.setFixedSize(76, 76)
+        logo.setPixmap(
+            QPixmap(str(logo_path)).scaled(
+                64, 64, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+            )
+        )
+        logo.setFixedSize(70, 70)
         header_layout.addWidget(logo)
         brand = QVBoxLayout()
-        title = QLabel("GI-Vision XAI")
+        title = QLabel("GI-Vision XAI v2.0")
         title.setObjectName("appTitle")
-        subtitle = QLabel("Explainable Gastrointestinal Endoscopy Classification")
+        subtitle = QLabel("Uncertainty-Aware, Quality-Gated Gastrointestinal Endoscopy Assessment")
         subtitle.setObjectName("appSubtitle")
         brand.addWidget(title)
         brand.addWidget(subtitle)
@@ -84,7 +89,7 @@ class MainWindow(QMainWindow):
         case_label.setObjectName("mutedLight")
         self.case_id = QLineEdit()
         self.case_id.setPlaceholderText("e.g., research-001")
-        self.case_id.setMaximumWidth(260)
+        self.case_id.setMaximumWidth(240)
         header_layout.addLayout(brand)
         header_layout.addStretch()
         header_layout.addWidget(case_label)
@@ -96,38 +101,42 @@ class MainWindow(QMainWindow):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         body = QWidget()
         content = QVBoxLayout(body)
-        content.setContentsMargins(34, 28, 34, 28)
-        content.setSpacing(20)
+        content.setContentsMargins(28, 22, 28, 22)
+        content.setSpacing(18)
+
         disclaimer = QLabel(
             "<b>RESEARCH / DECISION-SUPPORT PROTOTYPE</b><br>"
-            "This system performs four-class gastrointestinal endoscopy image classification. It is not a validated "
-            "cancer detection or diagnostic system and is not a substitute for professional medical assessment. "
-            "Model confidence is not clinical certainty."
+            "Four-class GI endoscopy image assessment with heuristic quality gating, uncertainty estimation, "
+            "and multi-method explainability. Not a validated diagnostic system or substitute for expert review."
         )
         disclaimer.setObjectName("disclaimer")
         disclaimer.setWordWrap(True)
         content.addWidget(disclaimer)
+
         main = QHBoxLayout()
-        main.setSpacing(20)
+        main.setSpacing(18)
         self.image_panel = ImagePanel()
         self.result_panel = ResultPanel(["Normal", "Ulcerative Colitis", "Polyps", "Esophagitis"])
         main.addWidget(self.image_panel, 3)
         main.addWidget(self.result_panel, 2)
         content.addLayout(main, 1)
+
         actions = QHBoxLayout()
         self.analyze_button = QPushButton("Analyze image")
         self.analyze_button.setObjectName("primaryButton")
-        self.xai_button = QPushButton("View XAI")
-        self.save_button = QPushButton("Save result")
+        self.xai_button = QPushButton("Explainability Studio")
+        self.save_button = QPushButton("Save report")
         self.clear_button = QPushButton("Analyze another image")
         actions.addStretch()
         for button in [self.analyze_button, self.xai_button, self.save_button, self.clear_button]:
             actions.addWidget(button)
         content.addLayout(actions)
+
         scroll.setWidget(body)
         outer.addWidget(scroll, 1)
         self.setCentralWidget(shell)
         self.setStatusBar(QStatusBar())
+
         self.image_panel.image_selected.connect(self.select_image)
         self.analyze_button.clicked.connect(self.analyze)
         self.xai_button.clicked.connect(self.show_xai)
@@ -136,10 +145,12 @@ class MainWindow(QMainWindow):
         self._set_action_state(False, False)
 
     def _load_model(self, model_dir):
-        self.statusBar().showMessage("Loading AI model…")
+        self.statusBar().showMessage("Loading and verifying AI model…")
         try:
-            self.bundle = load_model(model_dir)
-            self.statusBar().showMessage(f"Ready • {self.bundle.device.type.upper()} inference")
+            self.bundle = load_model(model_dir, verify_checksum=True)
+            self.statusBar().showMessage(
+                f"Ready • {self.bundle.device.type.upper()} inference • SHA-256 verified"
+            )
         except ModelLoadError as exc:
             self.bundle = None
             self.statusBar().showMessage("Model unavailable")
@@ -177,7 +188,7 @@ class MainWindow(QMainWindow):
         if not self.image_path or not self.bundle:
             return
         self._set_action_state(False, False)
-        self.statusBar().showMessage("Analyzing image and generating explanation…")
+        self.statusBar().showMessage("Running quality gate, inference, uncertainty & Grad-CAM…")
         self.thread = QThread(self)
         worker = AnalysisWorker(self.image_path, self.bundle)
         worker.moveToThread(self.thread)
@@ -201,7 +212,9 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Analysis complete • Explanation generation failed")
             QMessageBox.information(self, "XAI unavailable", "Prediction completed, but explanation generation failed.")
         else:
-            self.statusBar().showMessage("Analysis complete")
+            q_status = result.get("quality", {}).get("status", "pass").upper()
+            d_status = result.get("uncertainty", {}).get("decision_status", "standard")
+            self.statusBar().showMessage(f"Analysis complete • Quality: {q_status} • Gate: {d_status}")
 
     @Slot(str)
     def analysis_failed(self, message: str):
@@ -211,11 +224,12 @@ class MainWindow(QMainWindow):
 
     def show_xai(self):
         if self.result and self.xai:
-            XAIWindow(self.result, self.xai, self).exec()
+            XAIWindow(self.result, self.xai, self, bundle=self.bundle).exec()
 
     def save(self):
         if self.result:
-            save_result(self, self.result, self.case_id.text().strip(), self.xai is not None)
+            sha = self.bundle.checkpoint_sha256 if self.bundle else ""
+            save_result(self, self.result, self.case_id.text().strip(), self.xai is not None, xai=self.xai, checkpoint_sha256=sha)
 
     def clear(self):
         self.image_path = None
