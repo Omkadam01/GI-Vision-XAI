@@ -1,0 +1,31 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+
+# Node / Web build artifacts
+Web/node_modules/
+Web/dist/
+Web/.vite/
+
+# Temporary / Office lock files
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+build/
+dist/
+*.spec
+
+# Never commit raw restricted datasets
+raw_data/
+private_data/
+*.dcm
+
+# Large derived model binaries (distributed via GitHub Releases / hosting)
+*.onnx
+*.safetensors

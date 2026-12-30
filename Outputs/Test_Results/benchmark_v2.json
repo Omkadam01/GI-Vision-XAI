@@ -1,0 +1,34 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+    "python": "3.13.0",
+    "torch": "2.12.1+cpu"
+  },
+  "checkpoint": {
+    "file": "resnet18_best.pth",
+    "size_mb": 42.72,
+    "sha256": "A2E7F15294537BD5463A7DD457AB297242EAD5BCD1867A6DD8454B9851299733"
+  },
+  "pytorch_cpu": {
+    "runs": 10,
+    "model_load_ms": 1200.08,
+    "preprocess_ms_median": 8.56,
+    "inference_ms_median": 124.44,
+    "quality_gate_ms_median": 34.46,
+    "gradcam_ms_median": 481.38,
+    "gradcam_pp_ms_median": 492.29,
+    "total_pipeline_ms_median": 648.83,
+    "tracemalloc_peak_mb": 32.03,
+    "process_rss_mb": 366.45,
+    "memory_note": "tracemalloc captures Python allocations only; process_rss_mb captures native PyTorch/ONNX allocations."
+  },
+  "onnx_cpu": {
+    "file": "resnet18.onnx",
+    "size_mb": 42.63,
+    "model_load_ms": 453.18,
+    "inference_ms_median": 44.34,
+    "max_logit_abs_diff_vs_pytorch": 2.0265579223632812e-06,
+    "speedup_vs_pytorch_inference": 2.81
+  }
+}

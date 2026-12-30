@@ -1,0 +1,23 @@
+name: GI-Vision XAI v2.0 CI
+
+on:
+  push:
+    branches: [main, v2.0-research-platform]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install Pillow numpy scipy matplotlib onnxruntime pytest
+      - name: Verify model checkpoint integrity & run test suite
+        run: pytest -v tests/test_gi_vision_xai.py

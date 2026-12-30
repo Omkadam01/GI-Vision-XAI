@@ -1,77 +1,143 @@
-# GI-Vision XAI
+<p align="center">
+  <img src="App/assets/logo.png" alt="GI-Vision XAI Logo" width="130" />
+</p>
 
-GI-Vision XAI is a research and AI decision-support prototype for four-class gastrointestinal endoscopy image classification: Normal, Ulcerative Colitis, Polyps, and Esophagitis. It combines a frozen ResNet-18 classifier, class probabilities, Grad-CAM model-influence visualization, and a standalone Windows desktop application.
+<h1 align="center">GI-Vision XAI v2.0</h1>
 
-## Overview
+<p align="center">
+  <strong>Uncertainty-Aware, Explainable &amp; Quality-Gated Gastrointestinal Endoscopy Assessment Platform</strong>
+</p>
 
-The project covers dataset auditing, duplicate-aware evaluation, model assessment, explainability, and deployment. It does not retrain when the application runs.
+<p align="center">
+  <a href="#verified-scientific-results"><img alt="Accuracy" src="https://img.shields.io/badge/Accuracy%20(v1.0%20baseline)-97.06%25-087d78" /></a>
+  <a href="#verified-scientific-results"><img alt="Macro OVR AUC" src="https://img.shields.io/badge/Macro%20OVR%20AUC-99.87%25-0b3a43" /></a>
+  <a href="#performance-benchmarks"><img alt="ONNX Speedup" src="https://img.shields.io/badge/ONNX%20CPU%20Speedup-2.72x-2faaa2" /></a>
+  <a href=".github/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/badge/pytest-12%20passed-0a6354" /></a>
+</p>
 
-## Objectives
+GI-Vision XAI is a four-class gastrointestinal endoscopy image classification and explainable AI research prototype covering **Normal**, **Ulcerative Colitis**, **Polyps**, and **Esophagitis**. Version 2.0 preserves the original ResNet-18 checkpoint and repository structure while adding independent scientific auditing, SHA-256 checkpoint integrity verification, heuristic image-quality gating, uncertainty and selective-prediction diagnostics, multi-method explainability (Grad-CAM, Grad-CAM++, Occlusion Sensitivity), verified ONNX Runtime acceleration, automated testing, and a reproducible multi-architecture Kaggle GPU benchmark notebook.
 
-- Audit the full dataset and identify leakage risks.
-- Evaluate a deployable four-class model beyond accuracy alone.
-- Expose model-influence regions without claiming clinical localization.
-- Provide a professional standalone research interface.
+---
 
-## Dataset
+## Key Capabilities (v2.0)
 
-The verified collection contains 6,000 images, with 1,500 images in each class. Duplicate and near-duplicate analysis informed a leakage-aware grouped split: 2,391 training, 1,804 validation, and 1,805 test images.
+- **Preserved ResNet-18 Baseline + SHA-256 Verification** (`Evaluation/model_loader.py`): Verifies checkpoint integrity (`A2E7F1529453...299733`) before loading.
+- **Heuristic Image-Quality Gate** (`Evaluation/quality.py`): Pure NumPy/Pillow checks for resolution, Laplacian-variance blur, exposure, contrast, blank/black frames, and a warm mucosal hue ratio *(heuristic only, not a clinically validated OOD detector)*.
+- **Uncertainty, Calibration &amp; Selective Prediction** (`Evaluation/uncertainty.py`): Predictive entropy, normalized entropy, top-1 vs top-2 margin, abstention/review flagging, temperature scaling (`L-BFGS-B`), ECE, Brier score, risk-coverage curve, and AURC.
+- **Multi-Method Explainability Studio** (`Evaluation/xai_advanced.py` &amp; `App/ui/xai_panel.py`): Interactive **Grad-CAM**, **Grad-CAM++**, and **Occlusion Sensitivity** with class selector, colormap picker, live opacity slider, and **Deletion/Insertion faithfulness AUC**.
+- **ONNX Runtime Acceleration** (`Models/Final_Model/resnet18.onnx`): **2.72× faster CPU inference** and **3.20× faster model load** with verified numerical parity (`max logit diff = 2.03 × 10⁻⁶`).
+- **Synthetic Robustness Suite** (`Evaluation/robustness.py`): Stress-tests 9 controlled perturbations *(explicitly distinguished from real clinical robustness)*.
+- **Upgraded PySide6 Workstation** (`App/`): Resizable layout, quality &amp; gate status badges, entropy/margin display, and HTML-rendered PDF/JSON v2.0 reports with embedded XAI overlays.
+- **Reproducible Kaggle GPU Notebook** (`Models/notebooks/gi_vision_xai_v2_benchmark.ipynb`): Multi-architecture comparison (`ResNet-18`, `EfficientNet-B0`, `MobileNetV3-Large`, `ConvNeXt-Tiny`) with SHA-256 split manifests and separated calibration fitting *(pending execution on authorized dataset)*.
 
-## Dataset Availability
+---
 
-Dataset access is restricted. The raw gastrointestinal endoscopy images used in this project were obtained through a hospital-based research source and are not redistributed in this repository. Access is subject to the permissions, data-use conditions, institutional policies, and applicable ethical/privacy requirements of the original data source.
+## Architecture Overview
 
-This is an image-level duplicate-grouped evaluation, not patient-level validation.
+```mermaid
+flowchart LR
+    A[Endoscopy Image] --> B[Quality Gate<br/>blur / exposure / hue]
+    B --> C[Deterministic Preprocess<br/>224x224 RGB, ImageNet norm]
+    C --> D[ResNet-18 Baseline<br/>PyTorch or ONNX Runtime]
+    D --> E[Uncertainty &amp; Gate<br/>entropy / margin / abstain]
+    D --> F[Explainability Studio<br/>Grad-CAM / ++ / Occlusion]
+    E --> G[PDF &amp; JSON v2.0 Report]
+    F --> G
+```
 
-## Methodology
+---
 
-RGB images are resized to 224 x 224 and normalized using ImageNet statistics. The final ResNet-18 checkpoint is loaded strictly and evaluated in inference mode. Grad-CAM targets `layer4[-1].conv2`.
+## Verified Scientific Results
 
-## Model and Results
+Evaluated on the duplicate-grouped, leakage-aware image-level test split (`n = 1,805`):
 
-| Metric | Duplicate-grouped test result |
+| Metric | Verified Result |
 |---|---:|
-| Accuracy | 97.06% |
-| Macro F1 | 96.98% |
-| Macro sensitivity | 96.98% |
-| Macro specificity | 99.03% |
-| Macro OVR AUC | 99.87% |
+| Accuracy | **97.06%** (`1,752 / 1,805`) |
+| Macro Precision | **97.14%** |
+| Macro F1-score | **96.98%** |
+| Weighted F1-score | **97.04%** |
+| Macro Sensitivity | **96.98%** |
+| Macro Specificity | **99.03%** |
+| Macro OVR AUC | **99.87%** |
 
-The main confusion was Ulcerative Colitis predicted as Polyps. These are research results, not clinical diagnostic performance.
+### Per-Class Performance
 
-## Explainable AI
+| Class | Precision | Sensitivity | Specificity | F1 | Support | FP | FN |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Normal | 97.99% | 100.00% | 99.24% | 98.98% | 487 | 10 | 0 |
+| Ulcerative Colitis | 98.75% | 89.95% | 99.63% | 94.15% | 438 | 5 | 44 |
+| Polyps | 92.06% | 98.85% | 97.30% | 95.33% | 434 | 37 | 5 |
+| Esophagitis | 99.77% | 99.10% | 99.93% | 99.44% | 446 | 1 | 4 |
 
-Grad-CAM displays regions that influenced a model score. It is not lesion localization, proof of disease, or a clinical explanation.
+### Phase 1 Audit Discrepancy Corrections
 
-## Desktop Application
+1. **Checkpoint Epoch vs. Training History:** `Models/Final_Model/resnet18_best.pth` stores **epoch 5** (`val_macro_f1 = 0.968186`), while `Outputs/Test_Results/training_history.csv` shows **epoch 6** reached higher `val_macro_f1 = 0.968982` and lower `val_loss = 0.140853`. The original checkpoint is preserved untouched as the v1.0 baseline.
+2. **Ulcerative Colitis Confusion Count:** The v1.0 PDF narrative stated *"44 Ulcerative Colitis images were predicted as Polyps"*. The verified confusion matrix shows **34 UC→Polyps**, **9 UC→Normal**, and **1 UC→Esophagitis** (`44` **total** UC false negatives).
 
-The PySide6 interface provides a fixed image viewport, prediction, raw model confidence, four probability bars, an XAI view, PDF/JSON export, and a visible medical disclaimer.
+---
 
-## Application Workflow
+## Performance Benchmarks
 
-Upload -> Preview -> Analyze -> Review probabilities -> View XAI -> Save -> Reset
+Measured locally on **Windows 11, Intel64 CPU, Python 3.13, PyTorch 2.12.1+cpu** (`Outputs/Test_Results/benchmark_v2.json`, 10 runs, median latency):
+
+| Metric | PyTorch CPU | ONNX Runtime CPU | Comparison |
+|---|---:|---:|---|
+| Model file size | 42.72 MB | 42.63 MB | fp32 ResNet-18 |
+| Model load time | 2,130.14 ms | **666.29 ms** | **3.20× faster load** |
+| Inference latency | 112.84 ms | **41.45 ms** | **2.72× faster inference** |
+| Quality gate | 36.13 ms | — | Pure NumPy/Pillow |
+| Grad-CAM / Grad-CAM++ | 413.59 / 419.68 ms | — | Full backward pass |
+| Max logit abs diff | baseline | **`2.03 × 10⁻⁶`** | Exact numerical parity |
+| Traced peak memory | 32.00 MB | — | `tracemalloc` |
+
+---
+
+## Dataset Availability &amp; Restrictions
+
+The raw dataset (6,000 images; 1,500 per class; grouped split: Train 2,391 / Val 1,804 / Test 1,805) was obtained through a hospital-based research source and is **restricted**. Raw images and case-level hospital imagery are **not redistributed** in this repository. Patient identifiers were unavailable, so **patient-level leakage cannot be ruled out**.
+
+---
 
 ## Repository Structure
 
-- `Dataset/`: restricted-data description and dataset audit report
-- `Models/`: final checkpoint and configuration
-- `Evaluation/`: reusable loading, preprocessing, inference, and XAI code
-- `Outputs/`: verified aggregate evaluation artifacts
-- `Documentation/`: final project report and presentation
-- `App/`: source application and standalone Windows executable
+- `Dataset/`: Restricted-data description and dataset audit report
+- `Models/`: Preserved ResNet-18 checkpoint (`.pth`), verified `resnet18.onnx`, config, and Kaggle v2.0 benchmark notebook
+- `Evaluation/`: Integrity-checked loader, preprocessing, quality gate, uncertainty/calibration, multi-method XAI, robustness, and benchmark modules
+- `Outputs/`: Verified aggregate metrics, confusion matrices, ROC/PR curves, training history, and `benchmark_v2.json`
+- `Documentation/`: v1.0 &amp; v2.0 technical reports (PDF) and presentations (PPTX)
+- `App/`: Upgraded PySide6 v2.0 desktop workstation
+- `tests/`: Automated `pytest` suite (12/12 passing)
 
-## Installation / Source Usage
+---
 
-Install `requirements.txt`, then run `python App/app.py` from the repository root.
+## Installation &amp; Usage
 
-## Standalone Windows Application
+```bash
+pip install -r requirements.txt
 
-Double-click `App/GI-Vision-XAI.exe` on 64-bit Windows 10/11. Python and separate ML-library installation are not required.
+# Launch upgraded PySide6 desktop workstation
+python App/app.py
 
-## Limitations
+# Run automated verification suite
+pytest -v tests/test_gi_vision_xai.py
 
-No patient-level, external, prospective, multi-center, or clinical validation was performed. Raw softmax confidence is uncalibrated. Dataset and acquisition shortcuts may influence predictions.
+# Run PyTorch vs ONNX CPU benchmark
+python -m Evaluation.benchmark
+```
 
-## Disclaimer
+---
 
-**RESEARCH / DECISION-SUPPORT PROTOTYPE.** This system is not a validated cancer detection or diagnostic system and is not a substitute for professional medical assessment.
+## Limitations &amp; Disclaimer
+
+- **RESEARCH / DECISION-SUPPORT PROTOTYPE ONLY.** Not a validated cancer detection or diagnostic system and not a substitute for professional medical assessment.
+- No patient-level, external, multi-center, or prospective clinical validation has been performed.
+- Raw softmax confidence is uncalibrated unless temperature scaling has been fitted on a held-out calibration dataset.
+- Saliency maps (Grad-CAM, Grad-CAM++, Occlusion Sensitivity) visualize model influence and are **not** validated clinical lesion localization.
+- Dataset and checkpoint redistribution remain governed by the original data collaborator/institution's terms.
+
+---
+
+## Author
+
+**Om Kiran Kadam** — [GitHub](https://github.com/Omkadam01/GI-Vision-XAI)
