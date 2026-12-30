@@ -1,4 +1,4 @@
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/wasm';
 import { CLASS_NAMES, VERIFIED_METRICS } from './constants';
 import { softmax } from './uncertainty';
 
@@ -63,32 +63,17 @@ export async function getSession(
   const buffer = await res.arrayBuffer();
   lastDownloadMs = Math.round(performance.now() - tFetch0);
 
-  // Configure WASM paths from jsDelivr CDN matching installed onnxruntime-web version
-  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  // Same-origin pure WASM runtime (zero CORS/COEP hang, no external CDN dependency)
+  ort.env.wasm.wasmPaths = '/ort/';
   ort.env.wasm.numThreads = 1;
+  ort.env.wasm.proxy = false;
 
-  onProgress?.('Initializing ONNX Runtime Web engine…', 70);
+  onProgress?.('Initializing ONNX Runtime Web (WASM)…', 70);
   const tInit0 = performance.now();
-  const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator;
-
-  if (hasWebGpu) {
-    try {
-      cachedSession = await ort.InferenceSession.create(buffer, {
-        executionProviders: ['webgpu', 'wasm'],
-      });
-      cachedBackend = 'webgpu';
-    } catch {
-      cachedSession = await ort.InferenceSession.create(buffer, {
-        executionProviders: ['wasm'],
-      });
-      cachedBackend = 'wasm';
-    }
-  } else {
-    cachedSession = await ort.InferenceSession.create(buffer, {
-      executionProviders: ['wasm'],
-    });
-    cachedBackend = 'wasm';
-  }
+  cachedSession = await ort.InferenceSession.create(buffer, {
+    executionProviders: ['wasm'],
+  });
+  cachedBackend = 'wasm';
   cachedModelKey = precision;
   lastInitMs = Math.round(performance.now() - tInit0);
   onProgress?.('Ready', 100);

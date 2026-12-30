@@ -234,7 +234,8 @@ export default function App() {
             <div>
               <b>RESEARCH / DECISION-SUPPORT PROTOTYPE:</b> Four-class GI endoscopy image assessment with
               heuristic quality gating and uncertainty diagnostics. <b>Not a validated cancer detection or diagnostic
-              system.</b> Softmax confidence is uncalibrated; browser uses dynamically quantized INT8 weights (10.71 MB).
+              system.</b> Softmax confidence is uncalibrated; default browser model is FP32 ONNX (42.63 MB) with an
+              experimental INT8 option (10.71 MB).
             </div>
           </div>
 

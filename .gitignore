@@ -29,3 +29,5 @@ private_data/
 # Large derived model binaries (distributed via GitHub Releases / hosting)
 *.onnx
 *.safetensors
+
+*.wasm

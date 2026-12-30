@@ -1,0 +1,58 @@
+{
+  "url": "http://localhost:4173",
+  "initial_load_ms": 13881.4,
+  "default_precision": "fp32",
+  "quality_badges_after_mucosal": [
+    "Local ONNX Runtime Web",
+    "Quality: PASS (100/100)"
+  ],
+  "cold_inference_wall_ms": 10181.8,
+  "warm_inference_wall_ms": 1209.6,
+  "xai_occlusion_wall_ms": 26497.7,
+  "xai_badge": "Computed in 25972 ms",
+  "report_prediction": "Normal",
+  "report_confidence": 0.6777,
+  "report_telemetry_ms": {
+    "model_download_ms": 7266,
+    "model_init_ms": 1720,
+    "inference_ms": 621.7,
+    "is_first_inference": false
+  },
+  "report_uncertainty": {
+    "entropyNats": 0.937,
+    "normalizedEntropy": 0.676,
+    "top2Margin": 0.487,
+    "decisionStatus": "review_recommended",
+    "reasons": [
+      "Top-1 probability (67.8%) below heuristic review threshold (75%)."
+    ],
+    "calibrated": false
+  },
+  "report_quality": {
+    "status": "pass",
+    "overallScore": 100,
+    "flags": [],
+    "metrics": {
+      "width": 256,
+      "height": 256,
+      "meanLuminance": 98.7,
+      "contrastStd": 38.4,
+      "darkFraction": 0.035,
+      "brightFraction": 0,
+      "blurLaplacianVar": 99.6,
+      "meanSaturation": 0.529,
+      "mucosalColorRatio": 1
+    }
+  },
+  "broken_images": [],
+  "mobile_horizontal_overflow": false,
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [],
+  "external_non_get_requests": [],
+  "unique_origins": [
+    "http://localhost:4173",
+    "https://fonts.googleapis.com",
+    "https://fonts.gstatic.com"
+  ]
+}
